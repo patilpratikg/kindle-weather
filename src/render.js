@@ -17,6 +17,7 @@ import { wordAt, wordIndex, firstWordIndex } from './sightwords.js';
 import { festivalOn, nextFestival, addDays } from './family.js';
 import { localNow, choosePage, nextSlot, slotOf } from './schedule.js';
 import { PAGES } from './pages.js';
+import { menuFor } from './menu.js';
 
 const cfg = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
 const outDir = new URL('../out/', import.meta.url);
@@ -44,6 +45,7 @@ function contextFor(slot) {
     sw: word,
     swTomorrow: next,
     moon: moonPhase(),
+    menu: { today: menuFor(slot.iso), tomorrow: menuFor(addDays(slot.iso, 1)) },
     fest: festivalOn(slot.iso) ?? nextFestival(slot.iso), // the next one is only used when previewing
   };
 }

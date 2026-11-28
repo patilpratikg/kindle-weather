@@ -47,8 +47,28 @@ header .l{font-size:17px;font-weight:600}header .c{font-size:13px;color:#444}.da
 .dark .chip{border-color:#aaa}
 `;
 
+/* Menu band at the bottom of every page: today's and tomorrow's meals. */
+const MENU_CSS = `
+.menu{margin-top:auto;border-top:1.5px solid currentColor;padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mh{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.mh span{font-weight:400;color:#444;letter-spacing:0;text-transform:none;margin-left:5px}.dark .mh span{color:#bbb}
+.mi{margin-top:8px;font-size:15.5px;line-height:1.28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#444;margin-right:5px}.dark .ml{color:#bbb}
+.mnone{font-size:14px;color:#555;margin-top:8px}.dark .mnone{color:#aaa}
+`;
+
+const menuColumn = (title, m) => `<div>
+  <div class="mh">${title}<span>${esc(m.date)}</span></div>
+  ${m.items.length
+    ? m.items.map((i) => `<div class="mi"><span class="ml">${esc(i.label)}</span>${esc(i.text)}</div>`).join('')
+    : '<div class="mnone">No menu yet</div>'}
+</div>`;
+
+export const menuBand = (menu) =>
+  `<section class="menu">${menuColumn('Today', menu.today)}${menuColumn('Tomorrow', menu.tomorrow)}</section>`;
+
 export const page = (cfg, { body, css = '', dark = false }) =>
-  `<!doctype html><html><head><meta charset="utf-8"><style>${BASE(cfg)}${css}</style></head><body class="${dark ? 'dark' : ''}">${body}</body></html>`;
+  `<!doctype html><html><head><meta charset="utf-8"><style>${BASE(cfg)}${MENU_CSS}${css}</style></head><body class="${dark ? 'dark' : ''}">${body}</body></html>`;
 
 export const header = (left, center) =>
   `<header><div class="l">${left}</div><div class="c">${center}</div><div></div></header><div class="rule"></div>`;

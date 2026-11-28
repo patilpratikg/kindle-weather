@@ -25,6 +25,8 @@ Open-Meteo API ──► GitHub Actions (:25 and :55) ──► GitHub Pages: da
 | `src/airquality.js`, `src/moon.js` | Air quality (Open-Meteo) and moon phase |
 | `src/family.js` | Reads `data/` and turns weather into advice (what to wear, outing ideas) |
 | `data/family.json` | **You edit this:** morning jobs, countdowns, weekend plans, outing ideas, wake time |
+| `data/menu.json` | **Weekly menu:** lunch, dinner and mild dinner per date, shown at the bottom of every page |
+| `src/menu.js` | Reads the menu for today and tomorrow |
 | `data/festivals.json` | **You edit this:** festival dates that get a themed page |
 | `src/sightwords.js` | Sight word of the day: 92 Dolch pre-primer and primer words, each with a short sentence |
 | `src/render.js` | Renders HTML → screenshot → 8-bit grayscale PNG in `out/` |
@@ -112,6 +114,12 @@ The page is chosen by Pune time; the first matching rule wins:
 Change the hours in `config.json` → `schedule`. Edit `data/family.json` on github.com (pencil icon)
 to change jobs, countdowns, plans and outings; the Kindle shows it within about 30 minutes.
 Festival dates marked `"check": true` follow the Hindu calendar and need confirming.
+
+## Menu
+
+Every page ends with a band showing **today's and tomorrow's** lunch, dinner and mild dinner from
+`data/menu.json` (one entry per date). Dates without an entry show "No menu yet". The repo is
+public, so the file holds dish names only, no family names.
 
 ## Sight word of the day
 
