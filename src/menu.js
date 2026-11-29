@@ -6,7 +6,7 @@ const MENU = JSON.parse(readFileSync(new URL('../data/menu.json', import.meta.ur
 const MEALS = [
   ['lunch', 'Lunch'],
   ['dinner', 'Dinner'],
-  ['dinnerMild', 'Dinner (mild)'],
+  ['dinnerMild', 'Mild'],
 ];
 
 const shortDate = (iso) => new Date(iso + 'T00:00:00Z')

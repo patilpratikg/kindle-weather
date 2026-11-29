@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { pic } from './art.js';
 
 const require = createRequire(import.meta.url);
 const fontFace = (pkg, file, family, weight) => {
@@ -34,11 +35,17 @@ body.dark{background:#000;color:#fff}
 .soft{border:1.5px solid #888;border-radius:14px}
 .row{display:flex;align-items:center}
 .sm{font-size:13px}
-/* Header: the right 104px stay blank - the Kindle draws its battery badge there. */
-header{display:grid;grid-template-columns:1fr auto 104px;align-items:end;height:34px;padding-bottom:8px}
-header .l{font-size:17px;font-weight:600}header .c{font-size:13px;color:#444}.dark header .c{color:#bbb}
+/* Header: a solid black bar across the top. The right 104px stay blank - the Kindle draws its
+   (white-on-black) battery badge there. */
+header{display:grid;grid-template-columns:1fr auto 104px;align-items:center;height:58px;margin:-14px -22px 0;padding:6px 22px 0;background:#000;color:#fff}
+header .l{font-size:18px;font-weight:700}header .c{font-size:13px;color:#ccc}
+.dark header{border-bottom:1px solid #555}
+/* Grey card: groups a section without hard lines. */
+.panel{background:#ececec;border-radius:16px}.dark .panel{background:#1d1d1d}
 /* Sight word card */
-.wcard{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2.5px solid currentColor;border-radius:16px}
+.wcard{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:#000;color:#fff}
+.wcard .cap{color:#ccc}
+.dark .wcard{background:#fff;color:#000}.dark .wcard .cap{color:#444}
 .wcard .w{font-family:'Andika',sans-serif;font-weight:700;line-height:1.05}
 .sent{font-family:'Andika',sans-serif;line-height:1.25;text-wrap:balance}
 .sent b{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
@@ -47,31 +54,36 @@ header .l{font-size:17px;font-weight:600}header .c{font-size:13px;color:#444}.da
 .dark .chip{border-color:#aaa}
 `;
 
-/* Menu band at the bottom of every page: today's and tomorrow's meals. */
+/* Menu card at the bottom of every page: today's and tomorrow's meals, one short line each. */
 const MENU_CSS = `
-.menu{margin-top:auto;border-top:1.5px solid currentColor;padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.mh{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.menu{margin-top:auto;padding:10px 16px 12px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mh{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid #aaa}
+.dark .mh{border-color:#555}
 .mh span{font-weight:400;color:#444;letter-spacing:0;text-transform:none;margin-left:5px}.dark .mh span{color:#bbb}
-.mi{margin-top:8px;font-size:15.5px;line-height:1.28;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#444;margin-right:5px}.dark .ml{color:#bbb}
+.mi{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:15px;white-space:nowrap}
+.mi svg{flex:none}
+.ml{width:42px;flex:none;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:#444}.dark .ml{color:#bbb}
+.mt{overflow:hidden;text-overflow:ellipsis}
 .mnone{font-size:14px;color:#555;margin-top:8px}.dark .mnone{color:#aaa}
 `;
 
-const menuColumn = (title, m) => `<div>
+const MEAL_ICON = { Lunch: 'bowl', Dinner: 'plate', Mild: 'plate' };
+
+const menuColumn = (title, m) => `<div style="min-width:0">
   <div class="mh">${title}<span>${esc(m.date)}</span></div>
   ${m.items.length
-    ? m.items.map((i) => `<div class="mi"><span class="ml">${esc(i.label)}</span>${esc(i.text)}</div>`).join('')
+    ? m.items.map((i) => `<div class="mi">${pic(MEAL_ICON[i.label] ?? 'plate', 17, 1.7)}<span class="ml">${esc(i.label)}</span><span class="mt">${esc(i.text)}</span></div>`).join('')
     : '<div class="mnone">No menu yet</div>'}
 </div>`;
 
 export const menuBand = (menu) =>
-  `<section class="menu">${menuColumn('Today', menu.today)}${menuColumn('Tomorrow', menu.tomorrow)}</section>`;
+  `<section class="menu panel">${menuColumn('Today', menu.today)}${menuColumn('Tomorrow', menu.tomorrow)}</section>`;
 
 export const page = (cfg, { body, css = '', dark = false }) =>
   `<!doctype html><html><head><meta charset="utf-8"><style>${BASE(cfg)}${MENU_CSS}${css}</style></head><body class="${dark ? 'dark' : ''}">${body}</body></html>`;
 
 export const header = (left, center) =>
-  `<header><div class="l">${left}</div><div class="c">${center}</div><div></div></header><div class="rule"></div>`;
+  `<header><div class="l">${left}</div><div class="c">${center}</div><div></div></header>`;
 
 // Font size that keeps a word inside a card of the given width.
 export const wordSize = (word, scale = 1) =>

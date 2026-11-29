@@ -1,41 +1,13 @@
 {
-  "_help": "Today's and tomorrow's menu, shown at the bottom of every page. One entry per date (YYYY-MM-DD). No names: this repo is public. Fields: lunch, dinner, dinnerMild.",
+  "_help": "Today's and tomorrow's menu, shown at the bottom of every page. One entry per date (YYYY-MM-DD). Keep each dish short (23 characters or fewer) so it fits one line. No names: this repo is public. Fields: lunch, dinner, dinnerMild.",
 
   "days": {
-    "2026-11-30": {
-      "lunch": "Methi-Matar Dry Sabzi + Jowar Bhakri",
-      "dinner": "Mediterranean Herb Chicken Breast + Cucumber, Bell Pepper & Sweet Potato Salad",
-      "dinnerMild": "Mild Lemon-Garlic Chicken Pan-Stew + Soft Phulkas"
-    },
-    "2026-12-01": {
-      "lunch": "Paneer & Bell Pepper Bhurji Roll (Whole-Wheat Kathi Wrap)",
-      "dinner": "Air-Fried Garlic-Pepper Chicken Strips + Shredded Red Cabbage & Mint Slaw",
-      "dinnerMild": "Mild Moong Dal & Palak Khichdi with Ghee & Roasted Papad"
-    },
-    "2026-12-02": {
-      "lunch": "Bharli Bhendi (Stuffed Okra) + Phulkas",
-      "dinner": "Air-Fried Za'atar / Herb Paneer & Zucchini Skewers + Hung-Curd Mint Dip",
-      "dinnerMild": "Mild Paneer & Zucchini Skewers + Buttered Sweet Corn & Phulka"
-    },
-    "2026-12-03": {
-      "lunch": "Sprouted Matki & Peanut Usal",
-      "dinner": "Air-Fried Pepper-Garlic Prawns & Bell Peppers + Mint Raita",
-      "dinnerMild": "One-Pot Mild Prawn Pulao with Cucumber Raita"
-    },
-    "2026-12-04": {
-      "lunch": "Cabbage & Chana Dal Dry Sabzi + Whole-Wheat Rotis",
-      "dinner": "Air-Fried Tandoori Spiced Chicken Thighs + Mixed Greens & Cherry Tomato Salad",
-      "dinnerMild": "Vegetable & Sweet Corn Clear Soup + Cheesy Whole-Wheat Toast"
-    },
-    "2026-12-05": {
-      "lunch": "Whole-Wheat Thin-Crust DIY Family Pizzas",
-      "dinner": "Build-Your-Own Chicken & Falafel Shawarma Wraps with Hung-Curd Garlic Toum",
-      "dinnerMild": "Mild Chicken/Paneer, Cheese & Cucumber Wraps"
-    },
-    "2026-12-06": {
-      "lunch": "Aromatic Chicken Yakhni Pulao with Cucumber/Boondi Raita",
-      "dinner": "Coastal Stuffed Bangda / Pomfret + Steamed Veggies + Eggless Coffee Flan",
-      "dinnerMild": "Mild Green-Chutney Stuffed Bangda / Pomfret + Bhakri/Rice + Coconut Panna Cotta"
-    }
+    "2026-11-30": { "lunch": "Methi-Matar + Bhakri", "dinner": "Herb Chicken + Salad", "dinnerMild": "Lemon Chicken Stew" },
+    "2026-12-01": { "lunch": "Paneer Bhurji Roll", "dinner": "Garlic Chicken + Slaw", "dinnerMild": "Moong Dal Palak Khichdi" },
+    "2026-12-02": { "lunch": "Bharli Bhendi + Phulka", "dinner": "Paneer Zucchini Skewers", "dinnerMild": "Paneer Skewers + Corn" },
+    "2026-12-03": { "lunch": "Matki Usal", "dinner": "Garlic Prawns + Raita", "dinnerMild": "Prawn Pulao + Raita" },
+    "2026-12-04": { "lunch": "Cabbage Dal + Roti", "dinner": "Tandoori Chicken Thighs", "dinnerMild": "Corn Soup + Toast" },
+    "2026-12-05": { "lunch": "Family Pizzas", "dinner": "Chicken Shawarma Wraps", "dinnerMild": "Chicken/Paneer Wraps" },
+    "2026-12-06": { "lunch": "Chicken Yakhni Pulao", "dinner": "Stuffed Bangda/Pomfret", "dinnerMild": "Mild Stuffed Bangda" }
   }
 }

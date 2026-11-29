@@ -11,6 +11,7 @@ const PICS = {
   cap: '<path d="M4 15a8 6 0 0 1 16 0z"/><path d="M4 15h17l-1 2H4z"/><circle cx="12" cy="8" r=".6"/>',
   bowl: '<path d="M3 12h18a9 7 0 0 1-18 0z"/><path d="M8 21h8"/><path d="M9.5 8c0-1.6 1.5-1.6 1.5-3.5M13.5 8c0-1.6 1.5-1.6 1.5-3.5"/>',
   bag: '<rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/><rect x="8.5" y="13" width="7" height="4" rx="1"/>',
+  plate: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/>',
   shoe: '<path d="M3 15V9l4 1 3 3 9 1.5c1.5.3 2 1.2 2 2.5v1H3z"/><path d="M3 18h18"/>',
   cup: '<path d="M7 4h10l-1.2 16H8.2z"/><path d="M7.4 9h9.2"/>',
   comb: '<rect x="3" y="9" width="18" height="4" rx="1"/><path d="M5 13v5M8 13v5M11 13v5M14 13v5M17 13v5M20 13v4"/>',

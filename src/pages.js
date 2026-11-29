@@ -8,6 +8,17 @@ import { findGrid, storyLines } from './sightwords.js';
 
 const updated = (ctx) => `Updated ${ctx.w.updated}`;
 const dateLine = (d) => `${d.weekday.slice(0, 3)} ${d.day} ${d.month.slice(0, 3)}`;
+// Strip with the next countdown and the air quality, used where a page has room.
+function infoStrip(w, aq) {
+  const cd = nextCountdown(w.date.iso);
+  if (!cd && !aq) return '';
+  return `<section class="strip panel row">
+    ${cd ? `${pic(cd.icon || 'gift', 30, 1.5)}<span><b class="kid" style="font-size:21px">${cd.big}</b> ${esc(cd.label)}</span>` : ''}
+    ${aq ? `<span class="aqs"><span class="cap">Air</span> <b>${aq.aqi}</b> ${esc(aq.label)}</span>` : ''}
+  </section>`;
+}
+const STRIP_CSS = '.strip{gap:12px;padding:10px 16px;font-size:16px;margin-bottom:14px}.aqs{margin-left:auto;font-size:14px}.aqs b{font-size:18px}';
+
 // Compact sight-word block used on the busier pages.
 const compactWord = (sw) => wordSection(sw, { width: 176, height: 112, scale: 0.68, sentence: 24, pad: '12px 0 12px' });
 
@@ -18,9 +29,9 @@ export function main(ctx) {
   return page(cfg, {
     body: `
     ${header(esc(w.city), `${dateLine(d)} · ${updated(ctx)}`)}
-    <section class="now">
+    <section class="now panel">
       <div class="now-left">
-        <div class="row" style="gap:6px">${icon(c.icon, 84, 1.2)}<div class="now-temp">${c.temp}°</div></div>
+        <div class="row" style="gap:6px">${icon(c.icon, 92, 1.2)}<div class="now-temp">${c.temp}°</div></div>
         <div class="now-label">${esc(c.label)}</div>
         <div class="sm muted">Feels like ${c.feels}° · Humidity ${c.humidity}%</div>
       </div>
@@ -32,16 +43,17 @@ export function main(ctx) {
           <div><div class="cap">Tomorrow</div><div class="hilo" style="font-size:20px">${tm.max}° / ${tm.min}°</div><div class="sm muted">${tm.rain}% rain</div></div></div>
       </div>
     </section>
-    <div class="thin"></div>
-    ${wordSection(sw, { width: 220, height: 150, scale: 0.9, sentence: 28, pad: '18px 0 18px' })}
+    ${wordSection(sw, { width: 232, height: 160, scale: 0.95, sentence: 30, pad: '20px 0 18px' })}
+    ${infoStrip(w, ctx.aq)}
     ${menuBand(ctx.menu)}`,
     css: `
-    .now{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:20px 0 18px}
+    .now{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:18px 18px;margin-top:14px}
     .now-left{display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .now-temp{font-size:84px;font-weight:600;line-height:1;letter-spacing:-2px}
+    .now-temp{font-size:96px;font-weight:600;line-height:1;letter-spacing:-2px}
     .now-label{font-size:20px;margin-top:6px}
     .now-right{display:flex;flex-direction:column;gap:8px}
-    .hilo{font-size:26px;font-weight:700;line-height:1.15}`,
+    .hilo{font-size:26px;font-weight:700;line-height:1.15}
+    ${STRIP_CSS}`,
   });
 }
 
@@ -51,30 +63,28 @@ export function morning(ctx) {
   const wear = wearAdvice(w);
   const cd = nextCountdown(w.date.iso);
   const hello = family.childName ? `Good morning, ${esc(family.childName)}!` : 'Good morning!';
-  const jobs = family.morningJobs.slice(0, 4);
+  const jobs = family.morningJobs.slice(0, 6);
   return page(cfg, {
     body: `
     ${header(hello, cd ? `${cd.big} ${esc(cd.label)}` : dateLine(w.date))}
     <section class="wx row">
       <div class="row" style="gap:4px">${icon(w.current.icon, 64, 1.3)}<div class="t">${w.current.temp}°</div></div>
-      <div class="wear box row">${pic(wear.icon, 46, 1.5)}<div><div class="kid big">${esc(wear.title)}</div><div class="sm muted">${esc(wear.sub)}</div></div></div>
+      <div class="wear panel row">${pic(wear.icon, 46, 1.5)}<div><div class="kid big">${esc(wear.title)}</div><div class="sm muted">${esc(wear.sub)}</div></div></div>
     </section>
-    <div class="thin"></div>
     <section class="jobs">
       <div class="cap">Morning jobs</div>
       <div class="grid">${jobs.map((j) => `
         <div class="job"><div>${pic(j.icon, 38, 1.5)}</div><div class="kid lbl">${esc(j.label)}</div><div class="tick"></div></div>`).join('')}
       </div>
     </section>
-    <div class="thin"></div>
     ${compactWord(sw)}
     ${menuBand(ctx.menu)}`,
     css: `
-    .wx{gap:16px;padding:14px 0 14px}.t{font-size:56px;font-weight:600;letter-spacing:-1px}
+    .wx{gap:16px;padding:14px 0 6px}.t{font-size:56px;font-weight:600;letter-spacing:-1px}
     .wear{flex:1;gap:12px;padding:10px 14px}.big{font-size:22px;font-weight:700}
-    .jobs{padding:12px 0 14px}
+    .jobs{padding:10px 0 4px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-    .job{display:flex;align-items:center;gap:12px;border:1.5px solid #888;border-radius:14px;padding:12px 14px}
+    .job{display:flex;align-items:center;gap:12px;border:1.5px solid #888;border-radius:14px;padding:9px 14px}
     .lbl{font-size:22px;flex:1;line-height:1.15}
     .tick{width:30px;height:30px;border:2px solid #000;border-radius:50%;flex:none}`,
   });
@@ -83,7 +93,7 @@ export function morning(ctx) {
 // ---------------------------------------------------------------- reading (school days, after school)
 export function reading(ctx) {
   const { cfg, sw } = ctx;
-  const { grid, hits } = findGrid(sw, 8, 2);
+  const { grid, hits } = findGrid(sw, 12, 3);
   const story = storyLines(sw, 3);
   const pct = Math.round((sw.number / sw.total) * 100);
   return page(cfg, {
@@ -97,7 +107,7 @@ export function reading(ctx) {
         <div class="sent" style="font-size:25px;margin-top:8px">${sentenceHtml(sw)}</div>
       </div>
     </section>
-    <section class="story soft">
+    <section class="story panel">
       <div class="cap">Read it yourself</div>
       <div class="kid lines">${story.map((l, i) => `<div>${i === 0 ? sentenceHtml({ sentence: l }) : esc(l)}</div>`).join('')}</div>
     </section>
@@ -174,15 +184,15 @@ export function weekend(ctx) {
     body: `
     ${header(esc(w.city), `Weekend · ${updated(ctx).toLowerCase()}`)}
     <section class="days">${w.days.map((d, i) => `
-      <div class="day ${i === 0 ? 'box' : 'soft'}"><div class="dn">${i === 0 ? 'Today' : d.name}</div>${icon(d.icon, 44, 1.3)}
+      <div class="day ${i === 0 ? 'box' : 'panel'}"><div class="dn">${i === 0 ? 'Today' : d.name}</div>${icon(d.icon, 44, 1.3)}
         <div class="hl">${d.max}° <span class="lo">${d.min}°</span></div><div class="sm">${esc(d.label)} · ${d.rain}%</div></div>`).join('')}
     </section>
-    <section class="out box row">
+    <section class="out panel row">
       ${pic(out.kind === 'outdoor' ? 'mountain' : 'house', 46, 1.4)}
       <div><div class="cap">${out.title}</div><div class="ot">${esc(out.place)}</div><div class="sm muted">${esc(out.tip)}</div></div>
     </section>
     ${compactWord(sw)}
-    ${cd || fest ? `<section class="cd soft row">
+    ${cd || fest ? `<section class="cd panel row">
       ${cd ? `${pic(cd.icon || 'gift', 28, 1.5)}<span><b class="kid">${cd.big}</b> ${esc(cd.label)}</span>` : ''}
       ${fest ? `<span class="muted fest">${esc(fest.name.replace(/!$/, ''))} in ${fest.days} days</span>` : ''}
     </section>` : ''}
@@ -209,10 +219,9 @@ export function festival(ctx) {
     </section>
     <section class="wx row">
       <div class="row" style="gap:4px">${icon(w.current.icon, 60, 1.3)}<div class="t">${w.current.temp}°</div></div>
-      ${aq ? `<div class="aq soft"><div class="cap">Air quality</div><div class="row" style="gap:10px"><div class="aqv">${aq.aqi}</div><div class="sm"><b>${esc(aq.label)}</b><br>${esc(aq.advice)}</div></div></div>`
-           : `<div class="aq soft"><div class="cap">Today</div><div class="sm" style="font-size:16px">${w.today.max}° / ${w.today.min}° · ${esc(w.today.label)}</div></div>`}
+      ${aq ? `<div class="aq panel"><div class="cap">Air quality</div><div class="row" style="gap:10px"><div class="aqv">${aq.aqi}</div><div class="sm"><b>${esc(aq.label)}</b><br>${esc(aq.advice)}</div></div></div>`
+           : `<div class="aq panel"><div class="cap">Today</div><div class="sm" style="font-size:16px">${w.today.max}° / ${w.today.min}° · ${esc(w.today.label)}</div></div>`}
     </section>
-    <div class="thin"></div>
     ${wordSection(sw, { width: 210, height: 140, scale: 0.85, sentence: 27, pad: '16px 0 16px' })}
     ${menuBand(ctx.menu)}`,
     css: `

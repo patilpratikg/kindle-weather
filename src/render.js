@@ -84,8 +84,9 @@ try {
     const html = PAGES[page](ctx);
     writeFileSync(out('preview.html'), html);
     await renderTo(tab, html, out('dashboard.png'));
-    // Tells the Kindle which battery badge to use (white or black background).
-    writeFileSync(out('theme.txt'), page === 'bedtime' ? 'dark\n' : 'light\n');
+    // Tells the Kindle which battery badge to use. Every page now has a black header bar,
+    // so it's always the white-on-black badge.
+    writeFileSync(out('theme.txt'), 'dark\n');
     const at = `${slot.iso} ${String(slot.hour).padStart(2, '0')}:${String(slot.minutes % 60).padStart(2, '0')}`;
     writeFileSync(out('page.txt'), `${page} for ${at}\n`);
     writeFileSync(out('index.html'),
