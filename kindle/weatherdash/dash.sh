@@ -234,6 +234,11 @@ case "$1" in
     ui_stop
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     LEAD="${REQUEST_LEAD:-300}"
+    # Show the latest published picture straight away, so the screen isn't blank until the
+    # first scheduled refresh.
+    wifi_up && download && log "start: showing the latest picture"
+    show
+    wifi_down
     while true; do
       secs="$(next_sleep)"
       [ "$secs" -gt "$INTERVAL" ] && log "night pause: sleeping until $(slot_after "$((secs - LEAD))" | cut -c12-)"
