@@ -52,15 +52,27 @@ ui_start() {
   run start lab126_gui || run /etc/init.d/framework start
 }
 
-wifi_up() {
-  lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null
+wifi_wait() {
   i=0
-  while [ $i -lt 45 ]; do
+  while [ $i -lt "$1" ]; do
     [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTED" ] && return 0
     sleep 1
     i=$((i + 1))
   done
-  log "wifi did not connect"
+  return 1
+}
+
+# Turn Wi-Fi on and wait for a connection. Right after waking, the radio sometimes needs longer:
+# wait up to 60 s, and if it still isn't connected, switch it off and on and wait another 60 s.
+wifi_up() {
+  lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null
+  wifi_wait 60 && return 0
+  log "wifi slow (state: $(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)); switching it off and on"
+  lipc-set-prop com.lab126.cmd wirelessEnable 0 2>/dev/null
+  sleep 3
+  lipc-set-prop com.lab126.cmd wirelessEnable 1 2>/dev/null
+  wifi_wait 60 && { log "wifi connected on second try"; return 0; }
+  log "wifi did not connect (state: $(lipc-get-prop com.lab126.wifid cmState 2>/dev/null))"
   return 1
 }
 
@@ -252,7 +264,17 @@ case "$1" in
         # 2. Sleep until the slot, then fetch that exact picture (waiting for it if needed).
         deep_sleep "$(next_sleep)"
         s="$(next_sleep)"; [ "$s" -lt 60 ] && sleep "$s"   # woke a moment early: wait for the slot
-        wifi_up && fetch_slot "$slot" && log "updated: $slot"
+        # If it fails (no Wi-Fi, download error), try again a few minutes later rather than
+        # keeping the old picture until the next slot - or all night after 21:30.
+        tries=0
+        until { wifi_up && fetch_slot "$slot"; }; do
+          tries=$((tries + 1))
+          wifi_down
+          [ "$tries" -ge 3 ] && { log "giving up on $slot after 3 tries"; break; }
+          log "refresh failed; trying again in 3 min"
+          deep_sleep 180
+        done
+        [ "$tries" -lt 3 ] && log "updated: $slot"
       else
         # No token: just fetch whatever is published at each slot.
         deep_sleep "$secs"
