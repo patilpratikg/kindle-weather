@@ -68,15 +68,65 @@ wifi_down() {
   lipc-set-prop com.lab126.cmd wirelessEnable 0 2>/dev/null
 }
 
+SITE="${IMAGE_URL%/*}"
+# GitHub Pages caches files for up to 10 minutes; a changing "?t=" asks for the newest copy.
+fresh() { echo "$1?t=$(date +%s)"; }
+
 download() {
   # Try with certificate checks first; old firmware may have outdated CA certificates.
-  curl -fsS -m 40 -o "$IMG.new" "$IMAGE_URL" 2>>"$TMPLOG" \
-    || curl -fsSk -m 40 -o "$IMG.new" "$IMAGE_URL" 2>>"$TMPLOG" \
+  # (Only public files here, no token: falling back to an unchecked connection is acceptable.)
+  curl -fsS -m 40 -o "$IMG.new" "$(fresh "$IMAGE_URL")" 2>>"$TMPLOG" \
+    || curl -fsSk -m 40 -o "$IMG.new" "$(fresh "$IMAGE_URL")" 2>>"$TMPLOG" \
     || { log "download failed"; return 1; }
   mv "$IMG.new" "$IMG"
-  # theme.txt sits next to the image: "dark" on the black bedtime page, otherwise "light".
-  t="$(curl -fsS -m 15 "${IMAGE_URL%/*}/theme.txt" 2>/dev/null || curl -fsSk -m 15 "${IMAGE_URL%/*}/theme.txt" 2>/dev/null)"
+  # theme.txt sits next to the image: "dark" for a black header/page, otherwise "light".
+  t="$(curl -fsS -m 15 "$(fresh "$SITE/theme.txt")" 2>/dev/null || curl -fsSk -m 15 "$(fresh "$SITE/theme.txt")" 2>/dev/null)"
   case "$t" in dark*) echo dark > "$THEME_FILE" ;; *) echo light > "$THEME_FILE" ;; esac
+}
+
+# ---------------------------------------------------------------- asking GitHub to draw
+# token.txt (never in the repo) lets the Kindle start the drawing itself. A copy is kept in RAM
+# so it still works while the Kindle drive is shared over USB.
+TOKEN_TMP=/tmp/weatherdash.token
+DISPATCH="https://api.github.com/repos/${GITHUB_REPO:-patilpratikg/kindle-weather}/actions/workflows/${GITHUB_WORKFLOW:-render.yml}/dispatches"
+
+have_token() {
+  if [ -s "$DIR/token.txt" ]; then
+    tr -d ' \r\n\t' < "$DIR/token.txt" > "$TOKEN_TMP" 2>/dev/null && chmod 600 "$TOKEN_TMP"
+  fi
+  [ -s "$TOKEN_TMP" ]
+}
+
+# Ask GitHub to draw the picture for slot "YYYY-MM-DDTHH:MM". The request carries the token,
+# so it always uses a checked (secure) connection, with no fallback.
+request_draw() {
+  code="$(curl -sS -m 25 -o /dev/null -w '%{http_code}' -X POST \
+    -H "Authorization: Bearer $(cat "$TOKEN_TMP")" -H 'Accept: application/vnd.github+json' \
+    -d "{\"ref\":\"main\",\"inputs\":{\"slot\":\"$1\"}}" "$DISPATCH" 2>>"$TMPLOG")"
+  case "$code" in
+    204) log "asked GitHub to draw $1"; return 0 ;;
+    401) log "GitHub REJECTED the token (401): it expired or was deleted - make a new one" ;;
+    *) log "asking GitHub to draw $1 failed (HTTP ${code:-none})" ;;
+  esac
+  return 1
+}
+
+# Download the picture for slot "YYYY-MM-DDTHH:MM", waiting for it if GitHub is still drawing.
+# page.txt says which slot the published picture is for (e.g. "main for 2026-12-12 13:00").
+fetch_slot() {
+  want="${1%T*} ${1#*T}"
+  tries=0
+  while :; do
+    p="$(curl -fsS -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG")"
+    case "$p" in *"for $want"*) break ;; esac
+    tries=$((tries + 1))
+    if [ "$tries" -ge "${FETCH_TRIES:-7}" ]; then
+      log "picture for $want not ready (server has: ${p:-nothing}); showing the latest"
+      break
+    fi
+    sleep 20
+  done
+  download
 }
 
 battery() {
@@ -148,6 +198,14 @@ next_sleep() {
   echo $(( next - now_s ))
 }
 
+# The slot "YYYY-MM-DDTHH:MM" that is $1 seconds from now (always today: requests are made
+# a few minutes before a slot, and slots run 06:00-21:30).
+slot_after() {
+  set -- "$1" $(date '+%H %M %S')
+  t=$(( (${2#0} * 3600 + ${3#0} * 60 + ${4#0} + $1) / 60 % 1440 ))
+  printf '%sT%02d:%02d\n' "$(date +%Y-%m-%d)" $((t / 60)) $((t % 60))
+}
+
 deep_sleep() {
   secs="$1"
   start="$(date +%s)"
@@ -175,12 +233,28 @@ case "$1" in
     diagnostics
     ui_stop
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
+    LEAD="${REQUEST_LEAD:-300}"
     while true; do
-      refresh
-      wifi_down
       secs="$(next_sleep)"
-      [ "$secs" -gt "$INTERVAL" ] && log "night pause: sleeping $((secs / 60)) min until ${WAKE_AT:-06:15}"
-      deep_sleep "$secs"
+      [ "$secs" -gt "$INTERVAL" ] && log "night pause: sleeping until $(slot_after "$((secs - LEAD))" | cut -c12-)"
+
+      if have_token; then
+        # 1. Wake a few minutes early and ask GitHub to draw the picture for the coming slot.
+        [ "$secs" -gt $((LEAD + 30)) ] && deep_sleep $((secs - LEAD))
+        slot="$(slot_after "$(next_sleep)")"
+        wifi_up && request_draw "$slot"
+        wifi_down
+        # 2. Sleep until the slot, then fetch that exact picture (waiting for it if needed).
+        deep_sleep "$(next_sleep)"
+        s="$(next_sleep)"; [ "$s" -lt 60 ] && sleep "$s"   # woke a moment early: wait for the slot
+        wifi_up && fetch_slot "$slot" && log "updated: $slot"
+      else
+        # No token: just fetch whatever is published at each slot.
+        deep_sleep "$secs"
+        wifi_up && download && log "updated (no token)"
+      fi
+      show
+      wifi_down
     done
     ;;
   *)

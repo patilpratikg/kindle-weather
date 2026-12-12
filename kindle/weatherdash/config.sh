@@ -1,8 +1,17 @@
-# GitHub draws this at :25 and :55 (05:55-21:25), for the Kindle's next refresh.
+# Where GitHub publishes the picture.
 IMAGE_URL="https://patilpratikg.github.io/kindle-weather/dashboard.png"
 
-# Refresh every 30 minutes, lined up with the clock: the Kindle wakes exactly at :00 and :30.
+# Refresh every 30 minutes, lined up with the clock: the Kindle shows a new picture at :00 and :30.
 INTERVAL=1800
+
+# Asking GitHub to draw (needs weatherdash/token.txt, which never goes in the repo).
+# REQUEST_LEAD seconds before each slot (5 min: at :25 and :55) the Kindle wakes and asks for that
+# slot's picture. At the slot it checks the published picture is the one it asked for, retrying
+# every 20 s up to FETCH_TRIES times before showing whatever is there.
+GITHUB_REPO=patilpratikg/kindle-weather
+GITHUB_WORKFLOW=render.yml
+REQUEST_LEAD=300
+FETCH_TRIES=7
 
 # Night pause (Kindle's local time, HH:MM). Wake-ups from NIGHT_START until WAKE_AT are skipped:
 # after the 21:30 refresh the Kindle sleeps straight through to 06:00.

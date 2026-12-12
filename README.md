@@ -3,13 +3,21 @@
 Turns a jailbroken Kindle into a wall-mounted family display: weather, a sight word of the day
 for an early reader, and a different page for each part of the day.
 
-The Kindle refreshes **exactly at :00 and :30**, from 06:00 to 21:30. Five minutes before each
-refresh (at :25 and :55) GitHub draws the 600×800 grayscale picture for that slot. The Kindle wakes,
-downloads it over Wi-Fi, shows it and deep-sleeps; after 21:30 it sleeps straight through to 06:00.
-Nothing at home has to stay on.
+The Kindle refreshes **exactly at :00 and :30**, from 06:00 to 21:30, and starts each drawing
+itself (GitHub's own schedule proved too unreliable):
+
+1. At :25 / :55 the Kindle wakes and asks GitHub (workflow_dispatch, using `weatherdash/token.txt`)
+   to draw the picture for the coming slot, e.g. `2026-12-12T13:00`.
+2. GitHub draws it within about a minute and publishes it with `page.txt` naming the slot.
+3. At :00 / :30 the Kindle downloads it, checks `page.txt` matches (retrying for up to 2 minutes),
+   and shows it. After 21:30 it sleeps until 05:55.
+
+The token is a fine-grained GitHub token for this repo only, with "Actions: read and write". It
+lives only on the Kindle (`.gitignore` keeps `kindle/weatherdash/token.txt` out of the repo).
+Run **Weather Dashboard - GitHub Check** on the Kindle to test the connection and the token.
 
 ```
-Open-Meteo API ──► GitHub Actions (:25 and :55) ──► GitHub Pages: dashboard.png ──► Kindle (Wi-Fi, curl + eips)
+Kindle asks (:25/:55) ──► GitHub Actions + Open-Meteo ──► GitHub Pages: dashboard.png ──► Kindle (Wi-Fi, curl + eips)
 ```
 
 ## Project layout
@@ -30,7 +38,7 @@ Open-Meteo API ──► GitHub Actions (:25 and :55) ──► GitHub Pages: da
 | `data/festivals.json` | **You edit this:** festival dates that get a themed page |
 | `src/sightwords.js` | Sight word of the day: 92 Dolch pre-primer and primer words, each with a short sentence |
 | `src/render.js` | Renders HTML → screenshot → 8-bit grayscale PNG in `out/` |
-| `.github/workflows/render.yml` | Runs at :25/:55 (05:55-21:25), draws the next :00/:30 picture and publishes `out/` to GitHub Pages |
+| `.github/workflows/render.yml` | Draws the picture for the slot the Kindle asks for (or the next :00/:30 on push) and publishes `out/` to GitHub Pages |
 | `kindle/weatherdash/` | Dashboard scripts for the Kindle (`/mnt/us/weatherdash`) |
 | `kindle/documents/` | Scriptlets that start the dashboard from the Kindle library |
 

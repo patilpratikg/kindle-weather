@@ -1,12 +1,14 @@
 name: Render dashboard
 
+# No schedule: GitHub's scheduled runs were too unreliable. The Kindle starts each run itself,
+# five minutes before it refreshes, and says which picture it wants (e.g. 2026-12-12T13:00).
 on:
-  schedule:
-    # At :25 and :55 Pune time, 05:55-21:25: five minutes before each Kindle refresh at :00/:30,
-    # each run draws the picture for that next slot. GitHub cron is in UTC (Pune = UTC+5:30),
-    # so UTC :25 is Pune :55 and UTC :55 is Pune :25 of the next hour.
-    - cron: '25,55 0-15 * * *'   # 05:55, 06:25, ... 21:25 IST
   workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Picture time in Pune, YYYY-MM-DDTHH:MM (empty = next :00 or :30)'
+        required: false
+        default: ''
   push:
     branches: [main]
 
@@ -32,6 +34,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run render
+        env:
+          SLOT: ${{ inputs.slot }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

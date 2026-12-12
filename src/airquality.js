@@ -14,7 +14,7 @@ export async function fetchAirQuality(cfg) {
     const params = new URLSearchParams({
       latitude: cfg.latitude, longitude: cfg.longitude, timezone: cfg.timezone, current: 'us_aqi,pm2_5',
     });
-    const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`);
+    const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`, { signal: AbortSignal.timeout(20000) });
     if (!res.ok) return null;
     const { current } = await res.json();
     const aqi = Math.round(current.us_aqi);

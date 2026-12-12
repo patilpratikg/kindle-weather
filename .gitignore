@@ -1,2 +1,5 @@
 node_modules/
 out/
+
+# Never publish the Kindle GitHub token
+kindle/weatherdash/token.txt

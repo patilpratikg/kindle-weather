@@ -49,9 +49,20 @@ export async function fetchWeather(cfg) {
     hourly: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,weather_code,is_day,wind_speed_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset',
   });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}: ${await res.text()}`);
-  return shape(await res.json(), cfg);
+  // The weather service occasionally fails for GitHub's servers: try up to 4 times.
+  let lastError;
+  for (const wait of [0, 5, 15, 30]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait * 1000));
+    try {
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      return shape(await res.json(), cfg);
+    } catch (e) {
+      lastError = e;
+      console.warn(`Weather fetch failed (${e.message}); ${wait < 30 ? 'retrying' : 'giving up'}`);
+    }
+  }
+  throw lastError;
 }
 
 const round = (n) => Math.round(n);

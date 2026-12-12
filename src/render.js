@@ -77,8 +77,9 @@ try {
       console.log(`  ${name}: word "${ctx.sw.word}"`);
     }
   } else {
-    // Publish: the picture for the next :00 / :30 slot.
-    const slot = nextSlot(now, cfg.refresh);
+    // Publish: the picture the Kindle asked for (SLOT=YYYY-MM-DDTHH:MM), or the next :00 / :30.
+    const asked = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(process.env.SLOT || '');
+    const slot = asked ? slotOf(asked[1], +asked[2] * 60 + +asked[3]) : nextSlot(now, cfg.refresh);
     const ctx = contextFor(slot);
     const page = choosePage(slot, cfg.schedule);
     const html = PAGES[page](ctx);
