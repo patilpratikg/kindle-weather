@@ -28,6 +28,13 @@ From: spec.md (accepted 2026-12-23). Status: approved 2026-12-23.
 - Back up the current dash.sh on the Kindle before replacing it.
 - A test for each of the first two.
 
+## Changed during the build
+
+- The separate "no token" path in dash.sh is gone. It logged old pictures as
+  "updated", so a missing token now warns like an expired one.
+- "Picture not ready" is now retried like the other failures. Before, the script
+  gave up after about 2 minutes.
+
 ## Risks
 
 - dash.sh keeps the screen alive; a mistake could leave it blank until a restart.

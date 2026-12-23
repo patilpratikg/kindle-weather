@@ -38,7 +38,7 @@ body.dark{background:#000;color:#fff}
 /* Header: a solid black bar across the top. The right 104px stay blank - the Kindle draws its
    (white-on-black) battery badge there. */
 header{display:grid;grid-template-columns:1fr auto 104px;align-items:center;height:58px;margin:-14px -22px 0;padding:6px 22px 0;background:#000;color:#fff}
-header .l{font-size:18px;font-weight:700}header .c{font-size:13px;color:#ccc}
+header .l{font-size:18px;font-weight:700}header .c{font-size:13px;line-height:1.35;color:#ccc;text-align:right}header .c b{font-weight:600;color:#fff}
 .dark header{border-bottom:1px solid #555}
 /* Grey card: groups a section without hard lines. */
 .panel{background:#ececec;border-radius:16px}.dark .panel{background:#1d1d1d}
@@ -82,8 +82,10 @@ export const menuBand = (menu) =>
 export const page = (cfg, { body, css = '', dark = false }) =>
   `<!doctype html><html><head><meta charset="utf-8"><style>${BASE(cfg)}${MENU_CSS}${css}</style></head><body class="${dark ? 'dark' : ''}">${body}</body></html>`;
 
-export const header = (left, center) =>
-  `<header><div class="l">${left}</div><div class="c">${center}</div><div></div></header>`;
+// Two lines beside the title: `info`, then when the picture was drawn and when the next one is due.
+// The Kindle draws the battery badge on the right, and any warning over the title (8-244 px).
+export const header = (left, info, ctx) =>
+  `<header><div class="l">${left}</div><div class="c"><b>${info}</b><br>Updated ${ctx.w.updated} · Next update ${ctx.next}</div><div></div></header>`;
 
 // Font size that keeps a word inside a card of the given width.
 export const wordSize = (word, scale = 1) =>

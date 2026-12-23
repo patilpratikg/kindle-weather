@@ -20,7 +20,7 @@ async function kindle({ start = '12:41', stop = '13:20', scenario = '', token = 
     appendFileSync(`${T}/dash/config.sh`, '\nRTC_DEV=/dev/null\n');
     if (token) writeFileSync(`${T}/dash/token.txt`, 'test-token\n');
     await promisify(execFile)(shell, [`${root}tests/fake-kindle.sh`], {
-      timeout: 120000,
+      timeout: 300000,
       env: { ...process.env, PATH: gitBin + process.env.PATH, T, START: start, STOP: stop, SCENARIO: scenario, DASH: `${root}kindle/weatherdash/dash.sh` },
     });
     const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
