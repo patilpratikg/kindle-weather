@@ -19,8 +19,9 @@ From: intent.md (accepted 2026-12-23). Status: accepted 2026-12-23.
    | Download failed       | The picture was ready but didn't arrive             |
 
 4. The next good refresh removes the warning.
-5. An old picture is never logged as "updated". (Today it is, when GitHub
-   doesn't finish in time.)
+5. An old picture is never logged as "updated"; a missed one is logged with its
+   reason. (Corrected during the build: with a token, today's script logs nothing
+   when GitHub doesn't finish in time; without one, it does log "updated".)
 6. Every picture says when the next one is due, for example "Next update 13:30".
 
 ## Decisions
