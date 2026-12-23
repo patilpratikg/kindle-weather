@@ -6,18 +6,16 @@ CLOCK=$(( $(mins "$START") * 60 ))
 END=$(( $(mins "$STOP") * 60 ))
 EVENTS="$T/events"
 
-hhmm() { printf '%02d:%02d' $((CLOCK / 3600 % 24)) $((CLOCK / 60 % 60)); }
-event() { echo "$(hhmm) $*" >> "$EVENTS"; }
+# These run thousands of times. They avoid $(...) and pipes: starting a process is slow on Windows.
+event() { printf '%02d:%02d %s\n' $((CLOCK / 3600 % 24)) $((CLOCK / 60 % 60)) "$*" >> "$EVENTS"; }
 
 date() {
-  day="2026-12-$((23 + CLOCK / 86400))"
-  s=$((CLOCK % 86400))
-  hms="$(printf '%02d %02d %02d' $((s / 3600)) $((s / 60 % 60)) $((s % 60)))"
+  day=$((23 + CLOCK / 86400)) hh=$((CLOCK / 3600 % 24)) mm=$((CLOCK / 60 % 60)) ss=$((CLOCK % 60))
   case "$1" in
     +%s) echo "$CLOCK" ;;
-    '+%H %M %S') echo "$hms" ;;
-    +%Y-%m-%d) echo "$day" ;;
-    *) echo "$day $(echo "$hms" | tr ' ' ':')" ;;
+    '+%H %M %S') printf '%02d %02d %02d\n' $hh $mm $ss ;;
+    +%Y-%m-%d) echo "2026-12-$day" ;;
+    *) printf '2026-12-%s %02d:%02d:%02d\n' $day $hh $mm $ss ;;
   esac
 }
 pass_time() { CLOCK=$((CLOCK + $1)); [ "$CLOCK" -ge "$END" ] && exit 0; return 0; }
@@ -28,6 +26,7 @@ rtcwake() { while [ "$1" != -s ]; do shift; done; pass_time "$2"; }
 wifi_works() { true; }
 dispatch_code() { echo 204; }
 drawing_works() { true; }
+site_cert_ok() { true; }     # the picture site's certificate can be verified
 site_works() { true; }       # page.txt can be read
 download_works() { true; }   # dashboard.png can be fetched
 
@@ -45,22 +44,27 @@ start() { :; }
 eips() { event "eips $*"; }
 
 curl() {
-  o=; url=; body=
+  o=; url=; body=; unchecked=
   while [ $# -gt 0 ]; do
     case "$1" in
       -o) o="$2"; shift ;;
       -d) body="$2"; shift ;;
       -m|-w|-X|-H) shift ;;
+      -*k*) unchecked=1 ;;
       http*) url="$1" ;;
     esac
     shift
   done
   case "$url" in
+    *github.io*) [ -n "$unchecked" ] || site_cert_ok || return 60 ;;
+  esac
+  case "$url" in
     *dispatches)
+      [ -n "$unchecked" ] && event "TOKEN SENT UNCHECKED"
       code="$(dispatch_code)"
-      slot="$(echo "$body" | sed 's/.*"slot":"\([^"]*\)".*/\1/')"
+      slot="${body##*\"slot\":\"}"; slot="${slot%%\"*}"
       event "ask $slot $code"
-      [ "$code" = 204 ] && drawing_works && echo "main for $(echo "$slot" | tr T ' ')" > "$T/server"
+      [ "$code" = 204 ] && drawing_works && echo "main for ${slot%T*} ${slot#*T}" > "$T/server"
       printf '%s' "$code" ;;
     *page.txt*) site_works && cat "$T/server" ;;
     *theme.txt*) echo dark ;;

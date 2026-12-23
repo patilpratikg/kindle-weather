@@ -126,6 +126,7 @@ request_draw() {
   case "$code" in
     204) log "asked GitHub to draw $1"; return 0 ;;
     401) log "GitHub REJECTED the token (401): it expired or was deleted - make a new one"; fail key-expired ;;
+    403|404) log "GitHub refused the token ($code): it needs \"Actions: read and write\" on $GITHUB_REPO"; fail key-expired ;;
     *) log "asking GitHub to draw $1 failed (HTTP ${code:-none})"; fail github-down ;;
   esac
   return 1
@@ -137,7 +138,9 @@ fetch_slot() {
   want="${1%T*} ${1#*T}"
   polls=0
   while :; do
-    p="$(curl -fsS -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG")"
+    # (Public file, no token: same fallback to an unchecked connection as in download.)
+    p="$(curl -fsS -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG" \
+      || curl -fsSk -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG")"
     case "$p" in *"for $want"*) break ;; esac
     polls=$((polls + 1))
     if [ "$polls" -ge "$2" ]; then
@@ -291,7 +294,9 @@ case "$1" in
     ui_stop
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     LEAD="${REQUEST_LEAD:-300}"
-    # Keep the warning pictures in RAM: the Kindle drive is unavailable while plugged into a PC.
+    # Keep the token and the warning pictures in RAM: the Kindle drive is unavailable while
+    # plugged into a PC.
+    have_token
     mkdir -p "$WARNINGS" && cp "$DIR"/warnings/*.png "$WARNINGS/" 2>/dev/null
     # Show the latest published picture straight away, so the screen isn't blank until the
     # first scheduled refresh.
@@ -304,14 +309,17 @@ case "$1" in
 
       # 1. Wake a few minutes early and ask GitHub to draw the picture for the coming slot.
       [ "$secs" -gt $((LEAD + 30)) ] && deep_sleep $((secs - LEAD))
-      slot="$(slot_after "$(next_sleep)")"
+      secs="$(next_sleep)"
+      slot="$(slot_after "$secs")"
+      slot_at=$(( $(date +%s) + secs ))
       REASON=
       ASKED=
       if wifi_up; then request_draw "$slot" && ASKED=1; else fail no-wifi; fi
       wifi_down
       # 2. Sleep until the slot, then fetch that exact picture (waiting for it if needed).
-      deep_sleep "$(next_sleep)"
-      s="$(next_sleep)"; [ "$s" -lt 60 ] && sleep "$s"   # woke a moment early: wait for the slot
+      # Slow Wi-Fi may have carried us past it already: then fetch at once.
+      left=$(( slot_at - $(date +%s) )); [ "$left" -gt 0 ] && deep_sleep "$left"
+      left=$(( slot_at - $(date +%s) )); [ "$left" -gt 0 ] && sleep "$left"   # woke a moment early
       refresh_slot "$slot"
       show
       draw_warning

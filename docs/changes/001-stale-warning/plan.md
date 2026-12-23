@@ -35,6 +35,18 @@ From: spec.md (accepted 2026-12-23). Status: approved 2026-12-23.
 - "Picture not ready" is now retried like the other failures. Before, the script
   gave up after about 2 minutes.
 
+## Fixed after review
+
+- The token is copied to RAM at the start again, so plugging into a PC before
+  the first request doesn't look like an expired key.
+- page.txt has the same certificate fallback as the picture (public files only;
+  requests with the token never skip the check).
+- HTTP 403 and 404 from GitHub count as a key problem.
+- Starting just before a slot with slow Wi-Fi shows that slot a little late,
+  not at the next slot. (Older bug, fixed here because it broke the spec.)
+- Left alone: a push to main just after a slot can cause one false "Picture not
+  ready" until the next refresh. Rare and harmless.
+
 ## Risks
 
 - dash.sh keeps the screen alive; a mistake could leave it blank until a restart.

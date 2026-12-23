@@ -16,7 +16,7 @@ async function kindle({ start = '12:41', stop = '13:20', scenario = '', token = 
   const T = mkdtempSync(join(tmpdir(), 'kindle-')).replaceAll('\\', '/');
   try {
     mkdirSync(`${T}/tmp`);
-    cpSync(`${root}kindle/weatherdash`, `${T}/dash`, { recursive: true, filter: (p) => !p.endsWith('token.txt') });
+    cpSync(`${root}kindle/weatherdash`, `${T}/dash`, { recursive: true, filter: (p) => !/token\.txt$|battery/.test(p) });
     appendFileSync(`${T}/dash/config.sh`, '\nRTC_DEV=/dev/null\n');
     if (token) writeFileSync(`${T}/dash/token.txt`, 'test-token\n');
     await promisify(execFile)(shell, [`${root}tests/fake-kindle.sh`], {
@@ -115,5 +115,35 @@ test('without a token an old picture is not passed off as new', async () => {
   const k = await kindle({ token: false });
   assert.deepEqual(k.warnings.map(reasonOf), ['key-expired']);
   assert.doesNotMatch(k.log, /updated/);
+});
+
+// ---- Found in review ----
+
+test('plugging in USB right after starting does not lose the token', async () => {
+  // The Kindle drive (with token.txt) disappears at the first sleep, before the first request.
+  const k = await kindle({ scenario: 'rtcwake() { rm -f "$T/dash/token.txt"; while [ "$1" != -s ]; do shift; done; pass_time "$2"; }' });
+  assert.deepEqual(k.asks, ['12:55 ask 2026-12-23T13:00 204']);
+  assert.deepEqual(k.warnings, []);
+});
+
+test('an unverifiable certificate on the picture site still updates, but the token is never sent unchecked', async () => {
+  const k = await kindle({ scenario: 'site_cert_ok() { false; }' });
+  assert.match(k.log, /updated: 2026-12-23T13:00/);
+  assert.deepEqual(k.warnings, []);
+  assert.ok(!k.events.some((e) => e.includes('UNCHECKED')));
+});
+
+for (const code of [403, 404]) {
+  test(`HTTP ${code} (the key lacks permission) is reported as a key problem`, async () => {
+    const k = await kindle({ scenario: `dispatch_code() { echo ${code}; }` });
+    assert.deepEqual(k.warnings.map(reasonOf), ['key-expired']);
+  });
+}
+
+test('starting just before a slot with slow Wi-Fi shows that slot late, not half an hour later', async () => {
+  // Wi-Fi drops right after the start and is back at 13:00:30.
+  const k = await kindle({ start: '12:59', stop: '13:20', scenario: 'wifi_works() { [ "$CLOCK" -le 46743 ] || [ "$CLOCK" -ge 46830 ]; }' });
+  assert.deepEqual(k.asks, ['13:00 ask 2026-12-23T13:00 204']);
+  assert.match(k.log, /13:00:\d\d updated: 2026-12-23T13:00/);
 });
 });
