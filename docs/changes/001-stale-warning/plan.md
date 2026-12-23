@@ -1,0 +1,48 @@
+# Plan: know when the dashboard is out of date
+
+From: spec.md (accepted 2026-12-23). Status: approved 2026-12-23.
+
+## Files that change
+
+- `kindle/weatherdash/dash.sh`: remember the first failure, draw or clear the
+  warning, stop logging old pictures as "updated".
+- `kindle/weatherdash/config.sh`: warning position and retry limit.
+- `kindle/weatherdash/warnings/` (new): five ready-made warning images.
+- `tools/warning-icons.mjs` (new): makes those images.
+- `src/pages.js`, `src/common.js`, `src/render.js`: two-line header with
+  "Updated 12:55 · Next update 13:30".
+- `tests/` (new), `package.json`: one `npm test` command.
+
+## Order of work
+
+1. Tests for the five failures and the false "updated" log; see them fail.
+2. Fix the Kindle script until they pass.
+3. Warning images, covering the page title on the left of the header.
+4. Header on all six pages.
+5. Run everything, then show pictures.
+
+## Added when the plan was challenged
+
+- If the request to draw failed, send it again before waiting for the picture.
+- Stop retrying after about 15 minutes, well before the next request at :25/:55.
+- Back up the current dash.sh on the Kindle before replacing it.
+- A test for each of the first two.
+
+## Risks
+
+- dash.sh keeps the screen alive; a mistake could leave it blank until a restart.
+- The Morning page had no "Updated" time (the countdown took its place).
+- Files on the Kindle drive can't be read while it is plugged into a PC, so the
+  warning images are copied to /tmp.
+- The tests simulate the Kindle. Real Wi-Fi and sleep need a check on the device.
+
+## Rejected
+
+- GitHub draws the warning: when GitHub or Wi-Fi fails, it never arrives.
+- Only "Next update": can't say why.
+- Plain text drawn by the Kindle: blocky; kept only as a fallback.
+- A full-width warning: would hide the sight word.
+
+## Proof
+
+`npm test` passes; pictures of six headers and five warnings are approved.
