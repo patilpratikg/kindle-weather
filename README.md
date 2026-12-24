@@ -12,6 +12,13 @@ itself (GitHub's own schedule proved too unreliable):
 3. At :00 / :30 the Kindle downloads it, checks `page.txt` matches (retrying for up to 2 minutes),
    and shows it. After 21:30 it sleeps until 05:55.
 
+If a refresh is missed, the Kindle keeps the old picture and draws a warning over the page title
+with the reason: No Wi-Fi, GitHub key expired (or missing), GitHub not responding, Picture not
+ready, or Download failed. The next good refresh removes it. The warnings are pictures in
+`kindle/weatherdash/warnings/`, made by `npm run warning-icons`.
+
+`npm test` runs the real Kindle script on a simulated Kindle (a minute or two).
+
 The token is a fine-grained GitHub token for this repo only, with "Actions: read and write". It
 lives only on the Kindle (`.gitignore` keeps `kindle/weatherdash/token.txt` out of the repo).
 Run **Weather Dashboard - GitHub Check** on the Kindle to test the connection and the token.

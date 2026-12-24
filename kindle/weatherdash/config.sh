@@ -7,11 +7,13 @@ INTERVAL=1800
 # Asking GitHub to draw (needs weatherdash/token.txt, which never goes in the repo).
 # REQUEST_LEAD seconds before each slot (5 min: at :25 and :55) the Kindle wakes and asks for that
 # slot's picture. At the slot it checks the published picture is the one it asked for, retrying
-# every 20 s up to FETCH_TRIES times before showing whatever is there.
+# every 20 s up to FETCH_TRIES times. If that fails it tries again every 3 minutes, starting no
+# new try later than RETRY_LIMIT seconds after the slot, then warns that the picture is old.
 GITHUB_REPO=patilpratikg/kindle-weather
 GITHUB_WORKFLOW=render.yml
 REQUEST_LEAD=300
 FETCH_TRIES=7
+RETRY_LIMIT=660
 
 # Night pause (Kindle's local time, HH:MM). Wake-ups from NIGHT_START until WAKE_AT are skipped:
 # after the 21:30 refresh the Kindle sleeps straight through to 06:00.
@@ -30,3 +32,7 @@ BATTERY_Y=16
 # On this 600px-wide screen eips cells are 16px wide, so there are 37 columns (0-36).
 BATTERY_COL=30
 BATTERY_ROW=0
+
+# Position of the "picture is out of date" warning (236x44), over the page title in the header.
+WARNING_X=8
+WARNING_Y=7

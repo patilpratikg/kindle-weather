@@ -10,10 +10,13 @@ DIR="${WEATHERDASH_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 . "$DIR/config.sh"
 
 LOG="$DIR/dash.log"            # on the Kindle drive, readable over USB
-TMPLOG=/tmp/weatherdash.log    # always writable, even while plugged into a computer
-IMG=/tmp/weatherdash.png
+TMP="${WEATHERDASH_TMP:-/tmp}"  # always writable, even while plugged into a computer
+TMPLOG="$TMP/weatherdash.log"
+IMG="$TMP/weatherdash.png"
 SAMPLE="$DIR/sample.png"
-THEME_FILE=/tmp/weatherdash.theme
+THEME_FILE="$TMP/weatherdash.theme"
+WARNINGS="$TMP/weatherdash-warnings"
+POWER_STATE="${POWER_STATE:-/sys/power/state}"
 TEST_SECONDS="${TEST_SECONDS:-45}"
 
 # Each line is written with a short open/close (never a file held open on /mnt/us). While the
@@ -96,10 +99,14 @@ download() {
   case "$t" in dark*) echo dark > "$THEME_FILE" ;; *) echo light > "$THEME_FILE" ;; esac
 }
 
+# Why this refresh is failing: the name of a picture in warnings/. Only the first failure counts.
+REASON=
+fail() { [ -n "$REASON" ] || REASON="$1"; }
+
 # ---------------------------------------------------------------- asking GitHub to draw
 # token.txt (never in the repo) lets the Kindle start the drawing itself. A copy is kept in RAM
 # so it still works while the Kindle drive is shared over USB.
-TOKEN_TMP=/tmp/weatherdash.token
+TOKEN_TMP="$TMP/weatherdash.token"
 DISPATCH="https://api.github.com/repos/${GITHUB_REPO:-patilpratikg/kindle-weather}/actions/workflows/${GITHUB_WORKFLOW:-render.yml}/dispatches"
 
 have_token() {
@@ -112,33 +119,74 @@ have_token() {
 # Ask GitHub to draw the picture for slot "YYYY-MM-DDTHH:MM". The request carries the token,
 # so it always uses a checked (secure) connection, with no fallback.
 request_draw() {
+  have_token || { log "no token.txt: can't ask GitHub to draw"; fail key-expired; return 1; }
   code="$(curl -sS -m 25 -o /dev/null -w '%{http_code}' -X POST \
     -H "Authorization: Bearer $(cat "$TOKEN_TMP")" -H 'Accept: application/vnd.github+json' \
     -d "{\"ref\":\"main\",\"inputs\":{\"slot\":\"$1\"}}" "$DISPATCH" 2>>"$TMPLOG")"
   case "$code" in
     204) log "asked GitHub to draw $1"; return 0 ;;
-    401) log "GitHub REJECTED the token (401): it expired or was deleted - make a new one" ;;
-    *) log "asking GitHub to draw $1 failed (HTTP ${code:-none})" ;;
+    401) log "GitHub REJECTED the token (401): it expired or was deleted - make a new one"; fail key-expired ;;
+    403|404) log "GitHub refused the token ($code): it needs \"Actions: read and write\" on $GITHUB_REPO"; fail key-expired ;;
+    *) log "asking GitHub to draw $1 failed (HTTP ${code:-none})"; fail github-down ;;
   esac
   return 1
 }
 
-# Download the picture for slot "YYYY-MM-DDTHH:MM", waiting for it if GitHub is still drawing.
-# page.txt says which slot the published picture is for (e.g. "main for 2026-12-12 13:00").
+# Download the picture for slot "YYYY-MM-DDTHH:MM", checking up to $2 times whether GitHub has
+# finished it. page.txt says which slot the published picture is for ("main for 2026-12-12 13:00").
 fetch_slot() {
   want="${1%T*} ${1#*T}"
-  tries=0
+  polls=0
   while :; do
-    p="$(curl -fsS -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG")"
+    # (Public file, no token: same fallback to an unchecked connection as in download.)
+    p="$(curl -fsS -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG" \
+      || curl -fsSk -m 15 "$(fresh "$SITE/page.txt")" 2>>"$TMPLOG")"
     case "$p" in *"for $want"*) break ;; esac
-    tries=$((tries + 1))
-    if [ "$tries" -ge "${FETCH_TRIES:-7}" ]; then
-      log "picture for $want not ready (server has: ${p:-nothing}); showing the latest"
-      break
+    polls=$((polls + 1))
+    if [ "$polls" -ge "$2" ]; then
+      log "picture for $want not ready (server has: ${p:-nothing})"
+      [ -n "$p" ] && fail not-ready || fail download-failed
+      return 1
     fi
     sleep 20
   done
-  download
+  download || { fail download-failed; return 1; }
+}
+
+# Get the picture for slot $1. If something fails (no Wi-Fi, GitHub, download), try again a few
+# minutes later, up to 3 times and for about 15 minutes, so the next request still goes out on
+# time. Returns 1 with REASON set if the picture never came.
+refresh_slot() {
+  began="$(date +%s)"
+  tries=0
+  while :; do
+    if wifi_up; then
+      # The request made before the slot may have failed: without it nobody is drawing.
+      [ -n "$ASKED" ] || { request_draw "$1" && ASKED=1; }
+      # Not asked: look just once, in case a push to the repo drew it.
+      if fetch_slot "$1" "$([ -n "$ASKED" ] && echo "${FETCH_TRIES:-7}" || echo 1)"; then
+        log "updated: $1"
+        REASON=
+        return 0
+      fi
+    else
+      fail no-wifi
+    fi
+    tries=$((tries + 1))
+    [ "$tries" -ge 3 ] || [ $(( $(date +%s) - began + 180 )) -gt "${RETRY_LIMIT:-660}" ] && break
+    log "refresh failed; trying again in 3 min"
+    wifi_down
+    deep_sleep 180
+  done
+  log "MISSED $1: $REASON"
+  return 1
+}
+
+# Draw the warning for REASON over the page title, on the picture already on screen.
+draw_warning() {
+  [ -n "$REASON" ] || return 0
+  run eips -g "$WARNINGS/$REASON.png" -x "$WARNING_X" -y "$WARNING_Y" \
+    || run eips 1 1 "OLD: $REASON"
 }
 
 battery() {
@@ -223,7 +271,7 @@ deep_sleep() {
   start="$(date +%s)"
   if command -v rtcwake >/dev/null 2>&1 && [ -e "$RTC_DEV" ]; then
     rtcwake -d "$RTC_DEV" -m no -s "$secs" >/dev/null 2>&1
-    echo mem > /sys/power/state 2>/dev/null
+    { echo mem > "$POWER_STATE"; } 2>/dev/null
   fi
   # If suspend is unavailable or woke early, wait out the remainder normally.
   left=$((secs - ($(date +%s) - start)))
@@ -246,6 +294,10 @@ case "$1" in
     ui_stop
     lipc-set-prop com.lab126.powerd preventScreenSaver 1 2>/dev/null
     LEAD="${REQUEST_LEAD:-300}"
+    # Keep the token and the warning pictures in RAM: the Kindle drive is unavailable while
+    # plugged into a PC.
+    have_token
+    mkdir -p "$WARNINGS" && cp "$DIR"/warnings/*.png "$WARNINGS/" 2>/dev/null
     # Show the latest published picture straight away, so the screen isn't blank until the
     # first scheduled refresh.
     wifi_up && download && log "start: showing the latest picture"
@@ -255,32 +307,22 @@ case "$1" in
       secs="$(next_sleep)"
       [ "$secs" -gt "$INTERVAL" ] && log "night pause: sleeping until $(slot_after "$((secs - LEAD))" | cut -c12-)"
 
-      if have_token; then
-        # 1. Wake a few minutes early and ask GitHub to draw the picture for the coming slot.
-        [ "$secs" -gt $((LEAD + 30)) ] && deep_sleep $((secs - LEAD))
-        slot="$(slot_after "$(next_sleep)")"
-        wifi_up && request_draw "$slot"
-        wifi_down
-        # 2. Sleep until the slot, then fetch that exact picture (waiting for it if needed).
-        deep_sleep "$(next_sleep)"
-        s="$(next_sleep)"; [ "$s" -lt 60 ] && sleep "$s"   # woke a moment early: wait for the slot
-        # If it fails (no Wi-Fi, download error), try again a few minutes later rather than
-        # keeping the old picture until the next slot - or all night after 21:30.
-        tries=0
-        until { wifi_up && fetch_slot "$slot"; }; do
-          tries=$((tries + 1))
-          wifi_down
-          [ "$tries" -ge 3 ] && { log "giving up on $slot after 3 tries"; break; }
-          log "refresh failed; trying again in 3 min"
-          deep_sleep 180
-        done
-        [ "$tries" -lt 3 ] && log "updated: $slot"
-      else
-        # No token: just fetch whatever is published at each slot.
-        deep_sleep "$secs"
-        wifi_up && download && log "updated (no token)"
-      fi
+      # 1. Wake a few minutes early and ask GitHub to draw the picture for the coming slot.
+      [ "$secs" -gt $((LEAD + 30)) ] && deep_sleep $((secs - LEAD))
+      secs="$(next_sleep)"
+      slot="$(slot_after "$secs")"
+      slot_at=$(( $(date +%s) + secs ))
+      REASON=
+      ASKED=
+      if wifi_up; then request_draw "$slot" && ASKED=1; else fail no-wifi; fi
+      wifi_down
+      # 2. Sleep until the slot, then fetch that exact picture (waiting for it if needed).
+      # Slow Wi-Fi may have carried us past it already: then fetch at once.
+      left=$(( slot_at - $(date +%s) )); [ "$left" -gt 0 ] && deep_sleep "$left"
+      left=$(( slot_at - $(date +%s) )); [ "$left" -gt 0 ] && sleep "$left"   # woke a moment early
+      refresh_slot "$slot"
       show
+      draw_warning
       wifi_down
     done
     ;;

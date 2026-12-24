@@ -6,7 +6,6 @@ import { page, header, esc, wordCard, wordSection, sentenceHtml, menuBand } from
 import { family, nextCountdown, wearAdvice, outingIdea, isSchoolDay, addDays, nextFestival } from './family.js';
 import { findGrid, storyLines } from './sightwords.js';
 
-const updated = (ctx) => `Updated ${ctx.w.updated}`;
 const dateLine = (d) => `${d.weekday.slice(0, 3)} ${d.day} ${d.month.slice(0, 3)}`;
 // Strip with the next countdown and the air quality, used where a page has room.
 function infoStrip(w, aq) {
@@ -28,7 +27,7 @@ export function main(ctx) {
   const { current: c, today: t, tomorrow: tm, date: d } = w;
   return page(cfg, {
     body: `
-    ${header(esc(w.city), `${dateLine(d)} · ${updated(ctx)}`)}
+    ${header(esc(w.city), dateLine(d), ctx)}
     <section class="now panel">
       <div class="now-left">
         <div class="row" style="gap:6px">${icon(c.icon, 92, 1.2)}<div class="now-temp">${c.temp}°</div></div>
@@ -66,7 +65,7 @@ export function morning(ctx) {
   const jobs = family.morningJobs.slice(0, 6);
   return page(cfg, {
     body: `
-    ${header(hello, cd ? `${cd.big} ${esc(cd.label)}` : dateLine(w.date))}
+    ${header(hello, cd ? `${cd.big} ${esc(cd.label)}` : dateLine(w.date), ctx)}
     <section class="wx row">
       <div class="row" style="gap:4px">${icon(w.current.icon, 64, 1.3)}<div class="t">${w.current.temp}°</div></div>
       <div class="wear panel row">${pic(wear.icon, 46, 1.5)}<div><div class="kid big">${esc(wear.title)}</div><div class="sm muted">${esc(wear.sub)}</div></div></div>
@@ -98,7 +97,7 @@ export function reading(ctx) {
   const pct = Math.round((sw.number / sw.total) * 100);
   return page(cfg, {
     body: `
-    ${header('Reading time', updated(ctx))}
+    ${header('Reading time', dateLine(ctx.w.date), ctx)}
     <section class="hero row">
       ${wordCard(sw, { width: 210, height: 150, scale: 0.92 })}
       <div class="side">
@@ -148,7 +147,7 @@ export function bedtime(ctx) {
   return page(cfg, {
     dark: true,
     body: `
-    ${header(esc(w.city), updated(ctx))}
+    ${header(esc(w.city), dateLine(w.date), ctx)}
     <div class="top row">
       ${moonSvg(moon.phase, 118)}
       <div><div class="kid gn">Good night${family.childName ? `, ${esc(family.childName)}` : ''}</div>
@@ -182,7 +181,7 @@ export function weekend(ctx) {
   const fest = nextFestival(w.date.iso);
   return page(cfg, {
     body: `
-    ${header(esc(w.city), `Weekend · ${updated(ctx).toLowerCase()}`)}
+    ${header(esc(w.city), `Weekend · ${dateLine(w.date)}`, ctx)}
     <section class="days">${w.days.map((d, i) => `
       <div class="day ${i === 0 ? 'box' : 'panel'}"><div class="dn">${i === 0 ? 'Today' : d.name}</div>${icon(d.icon, 44, 1.3)}
         <div class="hl">${d.max}° <span class="lo">${d.min}°</span></div><div class="sm">${esc(d.label)} · ${d.rain}%</div></div>`).join('')}
@@ -212,7 +211,7 @@ export function festival(ctx) {
   const { cfg, w, aq, sw, fest } = ctx;
   return page(cfg, {
     body: `
-    ${header(esc(w.city), `${dateLine(w.date)} · ${updated(ctx)}`)}
+    ${header(esc(w.city), dateLine(w.date), ctx)}
     <section class="banner row">
       <div class="art">${pic(fest.icon, 46, 1.4)}${pic(fest.icon, 34, 1.4)}${pic(fest.icon, 46, 1.4)}</div>
       <div><div class="hd">${esc(fest.name)}</div><div class="sm muted">${esc(fest.line)}</div></div>

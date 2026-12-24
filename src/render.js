@@ -15,7 +15,7 @@ import { fetchAirQuality } from './airquality.js';
 import { moonPhase } from './moon.js';
 import { wordAt, wordIndex, firstWordIndex } from './sightwords.js';
 import { festivalOn, nextFestival, addDays } from './family.js';
-import { localNow, choosePage, nextSlot, slotOf } from './schedule.js';
+import { localNow, choosePage, nextSlot, slotOf, clock } from './schedule.js';
 import { PAGES } from './pages.js';
 import { menuFor } from './menu.js';
 
@@ -41,6 +41,7 @@ function contextFor(slot) {
   return {
     cfg, aq, labels,
     now: slot,
+    next: clock(nextSlot(slot, cfg.refresh).minutes), // when the Kindle shows the following picture
     w: weatherAt(forecast, slot.iso, slot.minutes),
     sw: word,
     swTomorrow: next,
@@ -88,7 +89,7 @@ try {
     // Tells the Kindle which battery badge to use. Every page now has a black header bar,
     // so it's always the white-on-black badge.
     writeFileSync(out('theme.txt'), 'dark\n');
-    const at = `${slot.iso} ${String(slot.hour).padStart(2, '0')}:${String(slot.minutes % 60).padStart(2, '0')}`;
+    const at = `${slot.iso} ${clock(slot.minutes)}`;
     writeFileSync(out('page.txt'), `${page} for ${at}\n`);
     writeFileSync(out('index.html'),
       `<!doctype html><meta charset="utf-8"><title>${cfg.city} dashboard</title>` +
